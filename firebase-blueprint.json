@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Privacy-safe Soren AI user account and lightweight telemetry stored in Firestore at /users/{userId}. Chat messages, prompts, attachments, and personal memories are NEVER stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID and request.auth.uid (immutable)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address associated with the Rebitto account."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User phone number in E.164 or normalized format."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Admin Panel alias synchronized with phoneNumber."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional user display name."
+        },
+        "name": {
+          "type": "string",
+          "description": "Admin Panel alias synchronized with displayName."
+        },
+        "marketingOptIn": {
+          "type": "boolean",
+          "description": "Explicit opt-in flag for Rebitto product updates and marketing emails."
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["GOOGLE_ACCOUNT", "PHONE_OTP_LINKED"],
+          "description": "Authentication verification method used for account login."
+        },
+        "activeRbtModel": {
+          "type": "string",
+          "description": "Name or ID of the currently active on-device RBT model."
+        },
+        "deviceRamGb": {
+          "type": "number",
+          "description": "Detected physical device RAM in gigabytes."
+        },
+        "fcmToken": {
+          "type": "string",
+          "description": "Firebase Cloud Messaging registration token for Admin Panel push notifications."
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Real-time presence flag toggled by ProcessLifecycleOwner."
+        },
+        "totalChats": {
+          "type": "integer",
+          "description": "Atomically incremented count of completed on-device chat turns synced online and offline via WorkManager."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last activity timestamp via FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp via FieldValue.serverTimestamp() (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "phoneNumber",
+        "marketingOptIn",
+        "authMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdsConfig": {
+      "title": "AdsConfig",
+      "description": "Live Admin Panel ad delivery mode, custom house ad definitions, and atomic AdMob + Custom ad impression/click counters at /app_config/ads.",
+      "type": "object",
+      "properties": {
+        "adMode": {
+          "type": "string",
+          "enum": ["CUSTOM_ONLY", "HYBRID_3_2", "ADMOB_ONLY"],
+          "description": "Active monetization rotation mode controlled from the Admin Panel."
+        },
+        "admobNativeUnitId": {
+          "type": "string",
+          "description": "Optional remote AdMob Native Ad Unit ID."
+        },
+        "customAds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of custom house ad objects rendered in the 56dp strip."
+        },
+        "admobImpressions": {
+          "type": "integer",
+          "description": "Global AdMob Native Ad impression count incremented atomically by clients."
+        },
+        "admobClicks": {
+          "type": "integer",
+          "description": "Global AdMob Native Ad click count incremented atomically by clients."
+        },
+        "customAdImpressions": {
+          "type": "integer",
+          "description": "Global Custom Ad impression count incremented atomically by clients."
+        },
+        "customAdClicks": {
+          "type": "integer",
+          "description": "Global Custom Ad click count incremented atomically by clients."
+        },
+        "totalImpressions": {
+          "type": "integer",
+          "description": "Combined AdMob + Custom impression count."
+        },
+        "totalClicks": {
+          "type": "integer",
+          "description": "Combined AdMob + Custom click count."
+        },
+        "customAdStats": {
+          "type": "object",
+          "description": "Per-ad ID map storing atomic { impressions, clicks } counters."
+        },
+        "lastMetricSyncAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp of the latest client metric flush."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp of the latest Admin Panel edit."
+        }
+      }
+    },
+    "DistributionConfig": {
+      "title": "DistributionConfig",
+      "description": "Admin Panel release distribution metadata at /app_config/distribution for APK/Play Store updates.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": {
+          "type": "integer",
+          "description": "Latest published Android versionCode."
+        },
+        "latestVersionName": {
+          "type": "string",
+          "description": "Latest published Android versionName."
+        },
+        "minSupportedVersionCode": {
+          "type": "integer",
+          "description": "Minimum supported versionCode before prompting required upgrade."
+        },
+        "apkDownloadUrl": {
+          "type": "string",
+          "description": "Verified HTTPS download or Play Store update link."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Short changelog summary shown in the update banner."
+        },
+        "forceUpdate": {
+          "type": "boolean",
+          "description": "Whether the app should require updating immediately."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp of the latest distribution update."
+        }
+      }
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Public blog articles managed in the Admin Panel at /blogs/{blogId}. Only documents with published == true are publicly readable.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Blog post title."
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-friendly slug."
+        },
+        "content": {
+          "type": "string",
+          "description": "Blog article body."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Controls public visibility on the website."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp of last edit."
+        }
+      },
+      "required": ["published"]
+    },
+    "DeletionRequest": {
+      "title": "DeletionRequest",
+      "description": "Public account deletion request submitted via the web privacy/deletion form at /deletion_requests/{requestId}. Write-only for public visitors; read/manage restricted to admins.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Requester email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional requester phone number."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Optional reason for account deletion."
+        },
+        "status": {
+          "type": "string",
+          "description": "Processing status managed by admins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Submission timestamp."
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Private per-user profile, device metadata, presence, FCM token, and chat count scoped strictly to owner UID (with read access for verified admins)."
+    },
+    "/app_config/ads": {
+      "schema": {
+        "$ref": "#/entities/AdsConfig"
+      },
+      "description": "Publicly readable Admin Panel ad configuration with authenticated client-safe atomic metric increments."
+    },
+    "/app_config/distribution": {
+      "schema": {
+        "$ref": "#/entities/DistributionConfig"
+      },
+      "description": "Publicly readable Admin Panel app distribution and update release configuration."
+    },
+    "/blogs/{blogId}": {
+      "schema": {
+        "$ref": "#/entities/BlogPost"
+      },
+      "description": "Admin-managed blog articles; publicly readable only when published == true."
+    },
+    "/deletion_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/DeletionRequest"
+      },
+      "description": "Publicly creatable account deletion requests; strictly admin-only read, update, and delete."
+    }
+  }
+}

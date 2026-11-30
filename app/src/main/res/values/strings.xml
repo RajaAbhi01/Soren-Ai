@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Soren AI</string>
+    <string name="brand_credit">by Rebitto</string>
+    <string name="tagline_subtitle">Your intelligent, naturally warm, privacy-first personal AI assistant — 100% private on your phone</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="complete_setup_title">Activate your Soren Ai account</string>
+    <string name="complete_setup_subtitle">Confirm your email and phone number for your account record. Every chat, prompt, and file stays strictly encrypted on your phone.</string>
+    <string name="email_label">Email address</string>
+    <string name="phone_label">Phone number (for account &amp; OTP)</string>
+    <string name="phone_placeholder">+1 555 010 2030</string>
+    <string name="display_name_label">Display name (optional)</string>
+    <string name="marketing_opt_in_label">Soren Ai &amp; Rebitto product updates</string>
+    <string name="marketing_opt_in_description">Optional. Unchecked by default — change anytime in Settings.</string>
+    <string name="complete_setup_cta">Save &amp; Meet Soren Ai</string>
+    <string name="new_chat">New chat</string>
+    <string name="message_placeholder">Message Soren Ai…</string>
+    <string name="encrypted_local_badge">AES-256 Local</string>
+    <string name="settings_title">Settings</string>
+    <string name="rbt_models_title">RBT Models</string>
+    <string name="delete_account">Delete Account</string>
+    <string name="delete_account_confirm_title">Delete your Soren AI account?</string>
+    <string name="delete_account_confirm_body">This permanently deletes your Soren AI account record from the Rebitto backend and erases all locally encrypted chats, prompts, and vault files on this device. This action cannot be undone.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="clear_local_vault">Clear Local Chats &amp; Files</string>
+    <string name="terms_privacy_title">Soren AI Terms &amp; Privacy</string>
+    <string name="terms_privacy_body">Soren AI (by Rebitto) is built around radical on-device privacy.\n\n• 100% On-Device Conversations: Your chats, prompts, voice/file attachments, and RBT model inference run directly on your phone and are encrypted locally with AES-256-GCM.\n• Minimal Account Record: Only your email, phone number, display name, and optional marketing consent are stored in your private Rebitto account record, which you can delete permanently anytime in Settings.\n• Client-Side Web Search: Optional live web lookups run directly from your phone without passing chat history to any central server.</string>
+</resources>

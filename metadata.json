@@ -1,0 +1,6 @@
+{
+  "name": "Soren AI",
+  "description": "Soren AI by Rebitto — a warm, empathetic, privacy-first personal AI friend running 100% locally on Android with proprietary RBT quantized models, AES-256 encrypted on-device Room vault, autonomous web research, personal memory, voice talk, and Firebase account management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

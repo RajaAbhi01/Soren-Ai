@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default (blocks chats, prompts, memories in cloud)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email' in request.auth.token &&
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in [
+            'cm2929694@gmail.com',
+            'abhishekkumarmahto379@gmail.com'
+          ]
+        )
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 5 &&
+             email.size() <= 254 &&
+             email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidPhone(phone) {
+      return phone is string &&
+             phone.size() >= 7 &&
+             phone.size() <= 20 &&
+             phone.matches('^\\+?[0-9\\-\\s\\(\\)]{7,20}$');
+    }
+
+    // Standalone validation blueprint for UserAccount (PII-isolated, owner-only + Admin Panel schema)
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+               'userId',
+               'email',
+               'phoneNumber',
+               'marketingOptIn',
+               'authMethod',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId',
+               'email',
+               'phoneNumber',
+               'phone',
+               'displayName',
+               'name',
+               'marketingOptIn',
+               'authMethod',
+               'activeRbtModel',
+               'deviceRamGb',
+               'fcmToken',
+               'isOnline',
+               'totalChats',
+               'lastActiveAt',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             isValidEmail(data.email) &&
+             isValidPhone(data.phoneNumber) &&
+             (!('phone' in data) || isValidPhone(data.phone)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+             data.marketingOptIn is bool &&
+             data.authMethod is string &&
+             data.authMethod in ['GOOGLE_ACCOUNT', 'PHONE_OTP_LINKED'] &&
+             (!('activeRbtModel' in data) || (data.activeRbtModel is string && data.activeRbtModel.size() <= 80)) &&
+             (!('deviceRamGb' in data) || (data.deviceRamGb is number && data.deviceRamGb >= 0 && data.deviceRamGb <= 128)) &&
+             (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+             (!('isOnline' in data) || data.isOnline is bool) &&
+             (!('totalChats' in data) || (data.totalChats is int && data.totalChats >= 0 && data.totalChats <= 10000000)) &&
+             (!('lastActiveAt' in data) || (data.lastActiveAt is timestamp && data.lastActiveAt <= request.time)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Standalone validation blueprint for /app_config/ads
+    function isValidAdsConfig(data) {
+      return data.keys().size() <= 40 &&
+             (!('adMode' in data) || (data.adMode is string && data.adMode in ['CUSTOM_ONLY', 'HYBRID_3_2', 'ADMOB_ONLY'])) &&
+             (!('admobNativeUnitId' in data) || data.admobNativeUnitId == null || (data.admobNativeUnitId is string && data.admobNativeUnitId.size() <= 128)) &&
+             (!('admobUnitId' in data) || data.admobUnitId == null || (data.admobUnitId is string && data.admobUnitId.size() <= 128)) &&
+             (!('nativeAdUnitId' in data) || data.nativeAdUnitId == null || (data.nativeAdUnitId is string && data.nativeAdUnitId.size() <= 128)) &&
+             (!('customAds' in data) || (data.customAds is list && data.customAds.size() <= 50 && (data.customAds.size() == 0 || data.customAds[0] is map))) &&
+             (!('admobImpressions' in data) || (data.admobImpressions is int && data.admobImpressions >= 0)) &&
+             (!('admobClicks' in data) || (data.admobClicks is int && data.admobClicks >= 0)) &&
+             (!('customAdImpressions' in data) || (data.customAdImpressions is int && data.customAdImpressions >= 0)) &&
+             (!('customAdClicks' in data) || (data.customAdClicks is int && data.customAdClicks >= 0)) &&
+             (!('totalImpressions' in data) || (data.totalImpressions is int && data.totalImpressions >= 0)) &&
+             (!('totalClicks' in data) || (data.totalClicks is int && data.totalClicks >= 0)) &&
+             (!('customAdStats' in data) || (data.customAdStats is map && data.customAdStats.size() <= 100)) &&
+             (!('lastMetricSyncAt' in data) || (data.lastMetricSyncAt is timestamp && data.lastMetricSyncAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    // Standalone validation blueprint for /app_config/distribution
+    function isValidDistributionConfig(data) {
+      return data.keys().size() <= 40 &&
+             (!('latestVersionCode' in data) || (data.latestVersionCode is int && data.latestVersionCode >= 0 && data.latestVersionCode <= 1000000)) &&
+             (!('latestVersionName' in data) || (data.latestVersionName is string && data.latestVersionName.size() <= 40)) &&
+             (!('minSupportedVersionCode' in data) || (data.minSupportedVersionCode is int && data.minSupportedVersionCode >= 0 && data.minSupportedVersionCode <= 1000000)) &&
+             (!('apkDownloadUrl' in data) || data.apkDownloadUrl == null || (data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 1024)) &&
+             (!('downloadUrl' in data) || data.downloadUrl == null || (data.downloadUrl is string && data.downloadUrl.size() <= 1024)) &&
+             (!('updateUrl' in data) || data.updateUrl == null || (data.updateUrl is string && data.updateUrl.size() <= 1024)) &&
+             (!('playStoreUrl' in data) || data.playStoreUrl == null || (data.playStoreUrl is string && data.playStoreUrl.size() <= 1024)) &&
+             (!('releaseNotes' in data) || data.releaseNotes == null || (data.releaseNotes is string && data.releaseNotes.size() <= 2000)) &&
+             (!('forceUpdate' in data) || data.forceUpdate is bool) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    // Standalone validation blueprint for /blogs/{blogId}
+    function isValidBlogPost(data) {
+      return data.keys().size() >= 1 &&
+             data.keys().size() <= 40 &&
+             (!('published' in data) || data.published is bool) &&
+             (!('title' in data) || (data.title is string && data.title.size() <= 300)) &&
+             (!('slug' in data) || (data.slug is string && data.slug.size() <= 200)) &&
+             (!('content' in data) || (data.content is string && data.content.size() <= 200000)) &&
+             (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 1000));
+    }
+
+    // Standalone validation blueprint for /deletion_requests/{requestId}
+    function isValidDeletionRequest(data) {
+      return data.keys().size() >= 1 &&
+             data.keys().size() <= 15 &&
+             (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 254)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 120)) &&
+             (!('reason' in data) || (data.reason is string && data.reason.size() <= 2000)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 40)) &&
+             (!('userId' in data) || data.userId == null || (data.userId is string && data.userId.size() <= 128));
+    }
+
+    // Admin registry (read-only self-check; managed exclusively via Firebase Console / Admin SDK)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // User account & lightweight telemetry records ONLY (chats, prompts, and memories stay strictly on-device)
+    match /users/{userId} {
+      // PII isolation: owner single-doc read or verified Admin Panel operator
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // CREATE: owner initializes their account record with validated contact info & device metadata
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserAccount(incoming());
+
+      // UPDATE: action-based updates preserving immutable userId and createdAt
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           (
+                             // Action 1: Toggle Rebitto marketing/product updates opt-in
+                             incoming().diff(existing()).affectedKeys().hasOnly(['marketingOptIn', 'updatedAt']) ||
+                             // Action 2: Update contact profile metadata
+                             incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phoneNumber', 'phone', 'displayName', 'name', 'marketingOptIn', 'updatedAt']) ||
+                             // Action 3: Presence heartbeat (foreground/background)
+                             incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'lastActiveAt', 'updatedAt']) ||
+                             // Action 4: Offline-first WorkManager chat counter increment + device/FCM telemetry sync
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['totalChats', 'activeRbtModel', 'deviceRamGb', 'fcmToken', 'isOnline', 'lastActiveAt', 'updatedAt', 'name', 'phone']) &&
+                               (!('totalChats' in existing()) || !('totalChats' in incoming()) || incoming().totalChats >= existing().totalChats)
+                             )
+                           )
+                         )
+                       );
+
+      // DELETE: owner permanently deletes their backend account record from Settings
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Admin Panel live Ads config (publicly readable for website/app; client metric sync + admin writes)
+    match /app_config/ads {
+      allow read: if true;
+      allow create: if isAdmin() && isValidAdsConfig(incoming());
+      allow delete: if isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidAdsConfig(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           // Action: Client-side WorkManager atomic metric increment (cannot modify adMode or customAds)
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'admobImpressions',
+                             'admobClicks',
+                             'customAdImpressions',
+                             'customAdClicks',
+                             'totalImpressions',
+                             'totalClicks',
+                             'customAdStats',
+                             'lastMetricSyncAt'
+                           ]) &&
+                           (!('admobImpressions' in existing()) || !('admobImpressions' in incoming()) || incoming().admobImpressions >= existing().admobImpressions) &&
+                           (!('admobClicks' in existing()) || !('admobClicks' in incoming()) || incoming().admobClicks >= existing().admobClicks) &&
+                           (!('customAdImpressions' in existing()) || !('customAdImpressions' in incoming()) || incoming().customAdImpressions >= existing().customAdImpressions) &&
+                           (!('customAdClicks' in existing()) || !('customAdClicks' in incoming()) || incoming().customAdClicks >= existing().customAdClicks) &&
+                           (!('totalImpressions' in existing()) || !('totalImpressions' in incoming()) || incoming().totalImpressions >= existing().totalImpressions) &&
+                           (!('totalClicks' in existing()) || !('totalClicks' in incoming()) || incoming().totalClicks >= existing().totalClicks)
+                         )
+                       );
+    }
+
+    // Admin Panel live Distribution / App Update config (publicly readable for website & app)
+    match /app_config/distribution {
+      allow read: if true;
+      allow create: if isAdmin() && isValidDistributionConfig(incoming());
+      allow update: if isAdmin() && isValidDistributionConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Additional public app_config documents (publicly readable; admin-only writes)
+    match /app_config/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidId(docId) && docId != 'ads' && docId != 'distribution';
+      allow delete: if isAdmin() && isValidId(docId) && docId != 'ads' && docId != 'distribution';
+    }
+
+    // Website & Admin Panel blog posts (publicly readable ONLY when published == true; admin full CRUD)
+    match /blogs/{blogId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidId(blogId) && isValidBlogPost(incoming());
+      allow update: if isAdmin() && isValidId(blogId) && isValidBlogPost(incoming());
+      allow delete: if isAdmin() && isValidId(blogId);
+    }
+
+    // Public account deletion request form (create-only for visitors; read/manage restricted to admins)
+    match /deletion_requests/{requestId} {
+      allow create: if isValidId(requestId) && isValidDeletionRequest(incoming());
+      allow get, list, update, delete: if isAdmin();
+    }
+  }
+}

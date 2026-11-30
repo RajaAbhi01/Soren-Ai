@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-rebitto-cddc65f9-b09f-407c-b368-b58d7e4f3646</string>
+    <string name="recaptcha_site_key" translatable="false">6LfmIy0uAAAAANw95TCajafQqahKAEfUDBRiTtDa</string>
+</resources>
